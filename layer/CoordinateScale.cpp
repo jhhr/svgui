@@ -85,6 +85,14 @@ CoordinateScale::withDisplayExtents(double min, double max) const
 }
 
 CoordinateScale
+CoordinateScale::withValueRatio(double ratio) const
+{
+    CoordinateScale scale(*this);
+    scale.m_valueRatio = ratio;
+    return scale;
+}
+
+CoordinateScale
 CoordinateScale::unionWith(const CoordinateScale &other) const
 {
     CoordinateScale scale(*this);
@@ -190,7 +198,7 @@ CoordinateScale::getCoordForValue(const LayerDimensionProvider *v, double value)
         return 0.0;
     }
 
-    double point = map(value);
+    double point = map(value * m_valueRatio);
     double coord = 0.0;
 
 //!!! refer to Colour3DPlotLayer::getYForBin and getBinForY for
@@ -232,7 +240,7 @@ CoordinateScale::getValueForCoord(const LayerDimensionProvider *v, double coordi
     }
 
     double value = unmap(point);
-    return value;
+    return value / m_valueRatio;
 }
 
 int

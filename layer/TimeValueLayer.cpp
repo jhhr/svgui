@@ -712,7 +712,7 @@ TimeValueLayer::getFeatureDescription(LayerGeometryProvider *v, QPoint &pos) con
     RealTime rt = RealTime::frame2RealTime(useFrame, model->getSampleRate());
     
     QString valueText;
-    float value = points.begin()->getValue();
+    float value = float(points.begin()->getValue() * getDisplayRatio());
     QString unit = getScaleUnits();
 
     if (UnitDatabase::asCommonUnit(unit) == "Hz") {
@@ -1217,7 +1217,7 @@ TimeValueLayer::paint(LayerGeometryProvider *v, QPainter &paint, QRect rect) con
                  m_plotStyle == PlotSegmentation ||
                  m_plotStyle == PlotConnectedPoints)) {
                 char lc[20];
-                snprintf(lc, 20, "%.3g", p.getValue());
+                snprintf(lc, 20, "%.3g", p.getValue() * getDisplayRatio());
                 label = lc;
                 italic = true;
             }
@@ -1627,15 +1627,20 @@ TimeValueLayer::editOpen(LayerGeometryProvider *v, QMouseEvent *e)
          getScaleUnits());
 
     dialog->setFrameTime(point.getFrame());
-    dialog->setValue(point.getValue());
+    // The value as it is shown, and taken back unless it is left alone
+    const float shown = float(point.getValue() * getDisplayRatio());
+    dialog->setValue(shown);
     dialog->setText(point.getLabel());
 
     if (dialog->exec() == QDialog::Accepted) {
 
         Event newPoint = point
             .withFrame(dialog->getFrameTime())
-            .withValue(dialog->getValue())
             .withLabel(dialog->getText());
+        if (dialog->getValue() != shown) {
+            newPoint = newPoint.withValue
+                (float(dialog->getValue() / getDisplayRatio()));
+        }
         
         ChangeEventsCommand *command =
             new ChangeEventsCommand(m_model.untyped, tr("Edit Point"));

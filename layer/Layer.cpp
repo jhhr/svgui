@@ -104,6 +104,15 @@ Layer::setPresentationName(QString name)
     m_presentationName = name;
 }
 
+void
+Layer::setDisplayRatio(double ratio)
+{
+    if (ratio == m_displayRatio || !(ratio > 0.0)) return;
+    m_displayRatio = ratio;
+    displayRatioChanged();
+    emit layerParametersChanged();
+}
+
 bool
 Layer::isPresentationNameSet() const
 {

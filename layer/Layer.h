@@ -701,6 +701,22 @@ public:
     void setCachedInView(bool cached) { m_cachedInView = cached; }
     bool isCachedInView() const { return m_cachedInView; }
 
+    /**
+     * Show the values of this layer as so many times what they are:
+     * for frequencies, some way up or down in pitch, as when the
+     * audio they are of is played transposed. The model is left as it
+     * is, and holds what it held: where the user points, what they
+     * drag and what they type in are taken back by the same ratio.
+     * Not saved with the layer.
+     *
+     * Supported by layers that position their values by
+     * LayerGeometryProvider::getEffectiveVerticalExtentsForLayer(),
+     * though only time-value and flexi-note layers show the values
+     * they write as text accordingly, and by spectrograms.
+     */
+    void setDisplayRatio(double ratio);
+    double getDisplayRatio() const { return m_displayRatio; }
+
 public slots:
     /**
      * Change the visibility status (dormancy) of the layer in the
@@ -724,6 +740,13 @@ signals:
 
 protected:
     void connectSignals(ModelId);
+
+    /**
+     * Called when the display ratio has changed, before the signal
+     * that has the layer painted again. For a layer that keeps what
+     * it has painted.
+     */
+    virtual void displayRatioChanged() { }
 
     virtual sv_frame_t alignToReference(LayerGeometryProvider *v, sv_frame_t frame) const;
     virtual sv_frame_t alignFromReference(LayerGeometryProvider *v, sv_frame_t frame) const;
@@ -812,6 +835,7 @@ protected:
 private:
     bool m_savedInSession = true;
     bool m_cachedInView = true;
+    double m_displayRatio = 1.0;
     mutable QMutex m_dormancyMutex;
     mutable std::map<const void *, bool> m_dormancy;
 };

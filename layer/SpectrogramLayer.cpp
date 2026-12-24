@@ -1318,7 +1318,8 @@ SpectrogramLayer::getYForBin(const LayerGeometryProvider *v, double bin) const
 
     double freq = (bin * sr) / getFFTSize();
     
-    double y = v->getYForFrequency(freq, minf, maxf, m_frequencyMapping);
+    double y = v->getYForFrequency(freq * getDisplayRatio(),
+                                   minf, maxf, m_frequencyMapping);
     
     return y;
 }
@@ -1333,7 +1334,8 @@ SpectrogramLayer::getBinForY(const LayerGeometryProvider *v, double y) const
     double minf = getEffectiveMinFrequency();
     double maxf = getEffectiveMaxFrequency();
 
-    double freq = v->getFrequencyForY(y, minf, maxf, m_frequencyMapping);
+    double freq = v->getFrequencyForY(y, minf, maxf, m_frequencyMapping) /
+        getDisplayRatio();
 
     // Now map on to ("proportion of") actual bins
     double bin = (freq * getFFTSize()) / sr;
@@ -1875,7 +1877,7 @@ SpectrogramLayer::illuminateLocalFeatures(LayerGeometryProvider *v, QPainter &pa
 double
 SpectrogramLayer::getYForFrequency(const LayerGeometryProvider *v, double frequency) const
 {
-    return v->getYForFrequency(frequency,
+    return v->getYForFrequency(frequency * getDisplayRatio(),
                                getEffectiveMinFrequency(),
                                getEffectiveMaxFrequency(),
                                m_frequencyMapping);
@@ -1887,7 +1889,7 @@ SpectrogramLayer::getFrequencyForY(const LayerGeometryProvider *v, int y) const
     return v->getFrequencyForY(y,
                                getEffectiveMinFrequency(),
                                getEffectiveMaxFrequency(),
-                               m_frequencyMapping);
+                               m_frequencyMapping) / getDisplayRatio();
 }
 
 int
@@ -1998,7 +2000,7 @@ bool
 SpectrogramLayer::getYScaleValue(const LayerGeometryProvider *v, int y,
                                  double &value, QString &unit) const
 {
-    value = getFrequencyForY(v, y);
+    value = getFrequencyForY(v, y) * getDisplayRatio();
     unit = "Hz";
     return true;
 }
@@ -2101,16 +2103,17 @@ SpectrogramLayer::paintCrosshairs(LayerGeometryProvider *v, QPainter &paint,
     paint.drawLine(cursorPos.x(), 0, cursorPos.x(), v->getPaintHeight());
     
     double fundamental = getFrequencyForY(v, cursorPos.y());
+    double shown = fundamental * getDisplayRatio();
 
     PaintAssistant::drawVisibleText
         (v, paint,
          sw + 2,
          cursorPos.y() - 2,
-         QString("%1 Hz").arg(fundamental),
+         QString("%1 Hz").arg(shown),
          PaintAssistant::OutlinedText);
 
-    if (Pitch::isFrequencyInMidiRange(fundamental)) {
-        QString pitchLabel = Pitch::getPitchLabelForFrequency(fundamental);
+    if (Pitch::isFrequencyInMidiRange(shown)) {
+        QString pitchLabel = Pitch::getPitchLabelForFrequency(shown);
         PaintAssistant::drawVisibleText
             (v, paint,
              sw + 2,
@@ -2198,6 +2201,9 @@ SpectrogramLayer::getFeatureDescription(LayerGeometryProvider *v, QPoint &pos) c
             return "";
         }
 
+        adjFreqMin *= getDisplayRatio();
+        adjFreqMax *= getDisplayRatio();
+
         if (adjFreqMin != adjFreqMax) {
             adjFreqText = tr("Peak Frequency:\t%1 - %2 Hz\n")
                 .arg(adjFreqMin).arg(adjFreqMax);
@@ -2219,6 +2225,9 @@ SpectrogramLayer::getFeatureDescription(LayerGeometryProvider *v, QPoint &pos) c
         
         if (!getYBinSourceRange(v, y, freqMin, freqMax)) return "";
     }
+
+    freqMin *= getDisplayRatio();
+    freqMax *= getDisplayRatio();
 
     QString text;
 
@@ -2355,6 +2364,10 @@ SpectrogramLayer::paintVerticalScale(LayerGeometryProvider *v, bool detailed,
 
         double q0, q1;
         if (!getYBinRange(v, v->getPaintHeight() - y, q0, q1)) continue;
+
+        // The scale is of what is shown, whatever bins that is made of
+        q0 *= getDisplayRatio();
+        q1 *= getDisplayRatio();
 
         int vy;
 
