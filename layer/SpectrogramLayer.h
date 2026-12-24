@@ -234,6 +234,8 @@ public:
         return ColourHasMeaningfulValue;
     }
 
+    // Frequencies of the audio, whatever the display ratio they are
+    // shown at
     double getYForFrequency(const LayerGeometryProvider *v, double frequency) const;
     double getFrequencyForY(const LayerGeometryProvider *v, int y) const;
 
@@ -370,6 +372,7 @@ protected:
     mutable ViewRendererMap m_renderers;
     Colour3DPlotRenderer *getRenderer(LayerGeometryProvider *) const;
     void invalidateRenderers();
+    void displayRatioChanged() override { invalidateRenderers(); }
 
     void deleteDerivedModels();
     

@@ -340,13 +340,14 @@ View::getEffectiveVerticalExtentsForLayer(const Layer *layer) const
         SVDEBUG << "layer is deferring and has a unit, deferring to something"
                 << endl;
 #endif
-        return getEffectiveVerticalExtents(declaredExtents.second.getUnit());
+        return getEffectiveVerticalExtents(declaredExtents.second.getUnit())
+            .withValueRatio(layer->getDisplayRatio());
     } else {
 #ifdef DEBUG_VIEW_SCALE_CHOICE
         SVDEBUG << "layer isn't deferring or has no unit, using it directly"
                 << endl;
 #endif
-        return declaredExtents.second;
+        return declaredExtents.second.withValueRatio(layer->getDisplayRatio());
     }
 }
 

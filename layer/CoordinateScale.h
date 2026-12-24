@@ -94,6 +94,15 @@ public:
     CoordinateScale withValueExtents(double min, double max) const;
     CoordinateScale withDisplayExtents(double min, double max) const;
 
+    /**
+     * The same scale, for values that are to be shown as so many
+     * times what they are: getCoordForValue() returns where value *
+     * ratio is on this scale, and getValueForCoord() the value that
+     * is shown there. The extents remain those of the scale itself.
+     */
+    CoordinateScale withValueRatio(double ratio) const;
+    double getValueRatio() const { return m_valueRatio; }
+
     CoordinateScale unionWith(const CoordinateScale &other) const;
     
     /**
@@ -133,6 +142,7 @@ private:
     double m_valueMax;
     double m_displayMin;
     double m_displayMax;
+    double m_valueRatio = 1.0;
     
     double map(double value) const;
     double unmap(double point) const;

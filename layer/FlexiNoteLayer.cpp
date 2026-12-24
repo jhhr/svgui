@@ -576,10 +576,11 @@ FlexiNoteLayer::getFeatureDescription(LayerGeometryProvider *v, QPoint &pos) con
 
     } else if (getScaleUnits() == "Hz") {
 
+        float shown = float(note.getValue() * getDisplayRatio());
         pitchText = tr("%1 Hz (%2, %3)")
-            .arg(note.getValue())
-            .arg(Pitch::getPitchLabelForFrequency(note.getValue()))
-            .arg(Pitch::getPitchForFrequency(note.getValue()));
+            .arg(shown)
+            .arg(Pitch::getPitchLabelForFrequency(shown))
+            .arg(Pitch::getPitchForFrequency(shown));
 
     } else {
         pitchText = tr("%1 %2")
@@ -811,7 +812,8 @@ FlexiNoteLayer::paint(LayerGeometryProvider *v, QPainter &paint, QRect rect) con
             paint.setPen(foregroundPen);
         
             QString vlabel = tr("freq: %1%2")
-                .arg(p.getValue()).arg(model->getScaleUnits());
+                .arg(float(p.getValue() * getDisplayRatio()))
+                .arg(model->getScaleUnits());
             PaintAssistant::drawVisibleText
                 (v, paint, 
                  x,
@@ -1595,7 +1597,9 @@ FlexiNoteLayer::editOpen(LayerGeometryProvider *v, QMouseEvent *e)
          getScaleUnits());
 
     dialog->setFrameTime(note.getFrame());
-    dialog->setValue(note.getValue());
+    // The value as it is shown, and taken back unless it is left alone
+    const float shown = float(note.getValue() * getDisplayRatio());
+    dialog->setValue(shown);
     dialog->setFrameDuration(note.getDuration());
     dialog->setText(note.getLabel());
 
@@ -1603,9 +1607,12 @@ FlexiNoteLayer::editOpen(LayerGeometryProvider *v, QMouseEvent *e)
 
         Event newNote = note
             .withFrame(dialog->getFrameTime())
-            .withValue(dialog->getValue())
             .withDuration(dialog->getFrameDuration())
             .withLabel(dialog->getText());
+        if (dialog->getValue() != shown) {
+            newNote = newNote.withValue
+                (float(dialog->getValue() / getDisplayRatio()));
+        }
         
         auto command = new ChangeEventsCommand(m_model.untyped, tr("Edit Point"));
         command->remove(note);
